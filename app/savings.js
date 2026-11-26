@@ -58,6 +58,11 @@ function render() {
   saveGoal();
   const progress = goal.target > 0 ? Math.min(100, (goal.saved / goal.target) * 100) : 0;
   document.getElementById('goal-name-out').textContent = goal.name || 'Target tabungan';
+  const progressTrack = document.querySelector('.progress-track');
+  progressTrack.setAttribute('aria-valuenow', String(Math.round(progress)));
+  progressTrack.setAttribute('aria-valuemin', '0');
+  progressTrack.setAttribute('aria-valuemax', '100');
+  progressTrack.setAttribute('aria-valuetext', `${formatPercent(progress)} terkumpul`);
   document.getElementById('goal-progress-fill').style.width = `${progress}%`;
   document.getElementById('goal-progress-text').textContent =
     `${formatRupiah(goal.saved)} dari ${formatRupiah(goal.target)} (${formatPercent(progress)} terkumpul)`;
