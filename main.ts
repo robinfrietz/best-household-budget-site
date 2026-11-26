@@ -9,7 +9,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-frontend.ts';
@@ -29,3 +29,21 @@ writeFileSync(
   join(out, 'dossier.json'),
   buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
 );
+
+// Output verification: fail fast if the handoff is incomplete, so a broken entry is caught here
+// instead of at the scorer. Checks the dossier the judge reads is valid JSON, the site's entry
+// page actually landed in the output, and the screenshot set is within the scorer's 3–4 window.
+const dossierPath = join(out, 'dossier.json');
+if (!existsSync(dossierPath)) throw new Error(`dossier.json missing in output: ${dossierPath}`);
+try {
+  JSON.parse(readFileSync(dossierPath, 'utf8'));
+} catch (err) {
+  throw new Error(`dossier.json is not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
+}
+if (!existsSync(join(out, 'app', 'index.html'))) {
+  throw new Error('app/index.html missing in output: the site entry page was not copied');
+}
+const screenshotFiles = readdirSync(join(out, 'screenshots')).filter((f) => /\.(png|jpe?g|webp)$/i.test(f));
+if (screenshotFiles.length < 3 || screenshotFiles.length > 4) {
+  throw new Error(`expected 3-4 screenshots in output, found ${screenshotFiles.length}`);
+}
